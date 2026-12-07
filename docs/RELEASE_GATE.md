@@ -137,7 +137,7 @@ results below.
 - **C1 approved** (founding statement kept). **C3 approved** (slogan kept).
 - **C2:** the SUGİAD membership is personal. The corporate attribution is removed, and Activities
   is retired.
-  - `/faaliyetlerimiz/` and `/faaliyetler/` are `noindex` redirect documents to `/hakkimizda/`.
+  - `/faaliyetlerimiz/` and `/faaliyetler/` are redirect documents to `/hakkimizda/` (`noindex` removed in production 2026-12, see SEO_AUDIT.md §9).
   - `/faaliyet.html` now goes straight to `/hakkimizda/`.
   - The footer link is removed, and the sitemap has 5 pages.
 - **CI fix:** CI failed on `6954bbf`. The cause was a timeout, not an assertion: the

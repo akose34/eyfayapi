@@ -376,8 +376,8 @@ for (let n = 1; n <= 11; n++) {
 
   // Owner decision C2 (2026-11-11): SUGİAD is the founder's personal membership.
   // It must not appear anywhere on the site (text, alt, meta, JSON-LD), and the
-  // retired Activities routes must be noindex redirect documents to About that
-  // nothing links to.
+  // retired Activities routes must be redirect documents to About that nothing
+  // links to (noindex only in a staging build).
   for (const f of files.filter((x) => x.endsWith('.html'))) {
     const raw = readFileSync(f, 'utf8');
     if (/SUG[İI]AD/i.test(raw))
@@ -391,8 +391,11 @@ for (let n = 1; n <= 11; n++) {
     const html = readFileSync(join(DIST, file), 'utf8');
     if (!html.includes(`<meta http-equiv="refresh" content="0; url=${to}">`))
       fail(`${file}: retired route must redirect to ${to}`);
-    if (!html.includes('<meta name="robots" content="noindex">'))
-      fail(`${file}: retired route must be noindex`);
+    // Production: a plain redirect (noindex would conflict with the redirect);
+    // staging (SITE_INDEXING=off): noindex like every other page.
+    const stagingBuild = process.env.SITE_INDEXING?.toLowerCase() === 'off';
+    if (stagingBuild !== html.includes('<meta name="robots" content="noindex">'))
+      fail(`${file}: retired route must ${stagingBuild ? '' : 'not '}be noindex`);
     if (!html.includes(`<link rel="canonical" href="https://eyfayapi.net${to}">`))
       fail(`${file}: canonical must point to ${to}`);
   }
@@ -425,6 +428,10 @@ for (let n = 1; n <= 11; n++) {
     if (isRedirectStub(html)) {
       if (!/<link rel="canonical" href="https:\/\/eyfayapi\.net\//.test(html))
         fail(`${name}: redirect document without an absolute canonical`);
+      // SEO remediation 2026-12: a production redirect document must not also be
+      // noindex (conflicting signals → "Excluded by noindex" in Search Console).
+      if (process.env.SITE_INDEXING?.toLowerCase() !== 'off' && /<meta name="robots"/.test(html))
+        fail(`${name}: production redirect document must not carry a robots meta`);
       continue;
     }
     if (!/<meta http-equiv="content-security-policy" content="[^"]*default-src 'self'/.test(html))
@@ -479,6 +486,16 @@ for (let n = 1; n <= 11; n++) {
         continue;
       }
       const text = JSON.stringify(data);
+      // Indexable pages describe themselves with one WebPage node whose url is the canonical.
+      if (Array.isArray(data['@graph'])) {
+        const pages = data['@graph'].filter((n) =>
+          ['WebPage', 'AboutPage', 'ContactPage', 'CollectionPage'].includes(n['@type']),
+        );
+        const isIndexable = !meta(html, 'robots') && canonical;
+        if (isIndexable && (pages.length !== 1 || pages[0].url !== canonical))
+          fail(`${name}: expected one WebPage JSON-LD node with url = canonical`);
+        if (!isIndexable && pages.length) fail(`${name}: non-indexable page has a WebPage node`);
+      }
       for (const key of [
         'aggregateRating',
         'review',
