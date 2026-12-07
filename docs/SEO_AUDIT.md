@@ -127,3 +127,15 @@ or date is confirmed. Decision: **keep them navigable, keep them out of the inde
 3. Inspect `/`, `/projeler/` and one legacy URL. Watch Coverage for "Page with redirect" and
    "Excluded by noindex" (expected for project pages).
 4. Run the Rich Results Test on `/` once live.
+
+## 9. Indexing remediation (2026-12, after Search Console report of 2026-12-03)
+
+Full write-up: [`SEO_INDEXING_REMEDIATION.md`](SEO_INDEXING_REMEDIATION.md).
+
+- Redirect documents (retired `/faaliyetler/`, `/faaliyetlerimiz/` and withheld project
+  stubs) no longer carry `noindex` in production: an instant meta refresh plus an absolute
+  canonical is already a permanent redirect for Google, and the extra `noindex` was a
+  conflicting signal. Staging builds (`SITE_INDEXING=off`) still add `noindex`.
+- Indexable pages carry a `WebPage` JSON-LD node (`AboutPage`, `ContactPage`,
+  `CollectionPage` where accurate) whose `url` equals the canonical.
+- `npm run seo:live` checks the live site (or `--base http://localhost:PORT`).

@@ -19,6 +19,7 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "verify:dist": "node scripts/verify-dist.mjs",
+    "seo:live": "node scripts/check-live-seo.mjs",
     "validate": "npm run format:check && npm run lint && npm run check && npm run test && npm run build && npm run verify:dist",
     "test:e2e": "npm run build && playwright test",
     "validate:full": "npm run validate && playwright test",
