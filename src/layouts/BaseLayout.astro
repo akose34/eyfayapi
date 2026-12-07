@@ -14,6 +14,7 @@ import {
   jsonLdString,
   pageTitle,
   robotsContent,
+  type WebPageType,
 } from '@/lib/seo';
 
 interface Props {
@@ -26,6 +27,8 @@ interface Props {
   noindex?: boolean;
   /** false: no canonical link (error pages have no canonical URL). */
   canonical?: boolean;
+  /** schema.org type of this page's WebPage node (indexable pages only). */
+  pageType?: WebPageType;
 }
 
 const {
@@ -34,6 +37,7 @@ const {
   og = 'default',
   noindex = false,
   canonical: hasCanonical = true,
+  pageType = 'WebPage',
 } = Astro.props;
 
 const site = Astro.site ?? new URL('https://eyfayapi.net');
@@ -44,6 +48,22 @@ const ogUrl = new URL(ogImagePath(og), site).toString();
 const ogImageAlt = ogAlt(og);
 const logo = await getImage({ src: legacyImage('logos/logo.png'), width: 512, format: 'png' });
 const orgId = new URL('/#organization', site).toString();
+const websiteId = new URL('/#website', site).toString();
+/** WebPage node: only for indexable pages with a canonical URL (same facts as the meta tags). */
+const webPage =
+  hasCanonical && !robots
+    ? {
+        '@type': pageType,
+        '@id': `${canonical}#webpage`,
+        url: canonical,
+        name: fullTitle,
+        description,
+        inLanguage: 'tr-TR',
+        isPartOf: { '@id': websiteId },
+        about: { '@id': orgId },
+        primaryImageOfPage: { '@type': 'ImageObject', url: ogUrl },
+      }
+    : null;
 ---
 
 <!doctype html>
@@ -126,12 +146,13 @@ const orgId = new URL('/#organization', site).toString();
           },
           {
             '@type': 'WebSite',
-            '@id': new URL('/#website', site).toString(),
+            '@id': websiteId,
             url: site.toString(),
             name: SITE_NAME,
             inLanguage: 'tr-TR',
             publisher: { '@id': orgId },
           },
+          ...(webPage ? [webPage] : []),
         ],
       })}
     />
