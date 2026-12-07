@@ -28,6 +28,20 @@ export const indexingDisabled = (env: Record<string, string | undefined> = proce
 export const robotsContent = ({ noindex }: { noindex: boolean }): string | null =>
   noindex ? 'noindex, follow' : null;
 
+/**
+ * Robots meta for a static redirect document (instant meta refresh + canonical).
+ * Production: none. Google treats an instant meta refresh as a permanent
+ * redirect; a `noindex` on the same document is a conflicting signal that turns
+ * the URL into an "Excluded by noindex" entry instead of "Page with redirect"
+ * and can stop signals consolidating on the target. Staging keeps `noindex`.
+ */
+export const redirectRobotsContent = (
+  env: Record<string, string | undefined> = process.env,
+): string | null => (indexingDisabled(env) ? 'noindex' : null);
+
+/** schema.org page types used for the WebPage node of indexable pages. */
+export type WebPageType = 'WebPage' | 'AboutPage' | 'ContactPage' | 'CollectionPage';
+
 /** JSON for an inline JSON-LD <script>; escapes "<" so data can never close the tag. */
 export const jsonLdString = (data: unknown): string =>
   JSON.stringify(data).replace(/</g, '\\u003c');

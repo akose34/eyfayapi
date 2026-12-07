@@ -4,11 +4,15 @@
  *
  * - `<meta http-equiv="refresh" content="0">` + `<link rel="canonical">` to the
  *   absolute target: search engines treat the pair as a permanent move.
- * - `noindex`: the old URL itself never appears in results.
+ * - No `noindex` in production (see redirectRobotsContent in src/lib/seo.ts):
+ *   the redirect alone keeps the old URL out of results; a staging build
+ *   (SITE_INDEXING=off) still adds `noindex`.
  * - A visible fallback link for clients that ignore meta refresh.
  * No script: nothing to hash for the CSP, nothing that can fail.
  * Used for retired routes (src/data/legacy-redirects.ts → retiredRoutes).
  */
+import { redirectRobotsContent } from '@/lib/seo';
+
 interface Props {
   /** Site-relative target with trailing slash, e.g. "/hakkimizda/". */
   to: string;
@@ -19,13 +23,14 @@ interface Props {
 const { to, message = 'Bu sayfa taşındı' } = Astro.props;
 const site = Astro.site ?? new URL('https://eyfayapi.net');
 const absolute = new URL(to, site).toString();
+const robots = redirectRobotsContent();
 ---
 
 <html lang="tr">
   <head>
     <meta charset="utf-8" />
     <title>Yönlendiriliyor… | Eyfa Yapı</title>
-    <meta name="robots" content="noindex" />
+    {robots && <meta name="robots" content={robots} />}
     <link rel="canonical" href={absolute} />
     <meta http-equiv="refresh" content={`0; url=${to}`} />
   </head>
